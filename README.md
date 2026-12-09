@@ -3,6 +3,17 @@
 > **Use this when:** a PC is full of old printer mappings (old print server, departed printers, duplicates) for many users, including people who aren't logged on, and you want them gone without visiting the machine or logging in as each user.
 > **Platforms:** Windows 10/11, Windows Server; PowerShell 5.1+ with remoting  ·  **Effort:** minutes per PC  ·  **Risk:** Medium (removes printer mappings and printer registry values)
 
+## Contents
+- [Repository contents](#repository-contents)
+- [1. What it does](#1-what-it-does)
+- [2. Before you run it](#2-before-you-run-it)
+- [3. Run](#3-run)
+- [4. Validation](#4-validation)
+- [5. Rollback](#5-rollback)
+- [6. Findings & notes](#6-findings--notes)
+- [7. Lessons learned](#7-lessons-learned)
+- [References](#references)
+
 ## Repository contents
 | Path | What it is |
 |---|---|
@@ -20,10 +31,17 @@ On each target computer, through `Invoke-Command`:
 3. **Kept:** Fax, Microsoft Print to PDF, Microsoft XPS Document Writer, OneNote (and anything matching PDF / XPS / Fax). Change with `-KeepPattern`.
 
 ## 2. Before you run it
-- [ ] Run **Get-PrinterInventory.ps1** and save the CSV (that's your record of what existed).
+- [ ] Run **Get-PrinterInventory.ps1** and save the CSV (that's your record of what existed):
+  ```powershell
+  .\scripts\Get-PrinterInventory.ps1 -ComputerName PC-0142, PC-0143 | Export-Csv printers-before.csv -NoTypeInformation
+  ```
 - [ ] Check the keep-list covers anything business-critical (label printers, plotters, a local USB printer).
 - [ ] No active print jobs; ideally users logged off (loaded hives are processed too, but an open app can re-add a mapping).
-- [ ] PowerShell remoting allowed to the target (WinRM, firewall); you're a local admin there.
+- [ ] PowerShell remoting allowed to the target (WinRM, firewall); you're a local admin there. Quick check:
+  ```powershell
+  Test-WSMan PC-0142
+  Invoke-Command -ComputerName PC-0142 { whoami; $PSVersionTable.PSVersion }
+  ```
 - [ ] Printer deployment after clean-up is ready (GPO / Intune / Universal Print), or users know how to re-add.
 
 ## 3. Run
@@ -39,7 +57,10 @@ On each target computer, through `Invoke-Command`:
 ~~~
 
 ## 4. Validation
-- Re-run **Get-PrinterInventory.ps1**: only kept printers remain (plus anything re-deployed by policy).
+- Re-run **Get-PrinterInventory.ps1** and compare with `printers-before.csv`: only kept printers remain (plus anything re-deployed by policy).
+  ```powershell
+  .\scripts\Get-PrinterInventory.ps1 -ComputerName PC-0142, PC-0143 | Export-Csv printers-after.csv -NoTypeInformation
+  ```
 - Ask a user to sign in: no old printers, default printer set by your deployment.
 - Event Viewer → *Microsoft-Windows-PrintService/Admin* for errors.
 
@@ -59,3 +80,13 @@ On each target computer, through `Invoke-Command`:
 1. Take an **inventory first**. "Which printers did I have?" is the first question after any clean-up.
 2. Unloaded profiles are where stale mappings hide; per-user logon scripts never reach them.
 3. A keep-list by **pattern** is safer than a delete-list.
+
+---
+
+## References
+**Microsoft Learn**
+- [Get-Printer](https://learn.microsoft.com/powershell/module/printmanagement/get-printer) · [Remove-Printer](https://learn.microsoft.com/powershell/module/printmanagement/remove-printer) · [Get-PrinterDriver](https://learn.microsoft.com/powershell/module/printmanagement/get-printerdriver)
+- [Win32_Printer class](https://learn.microsoft.com/windows/win32/cimwin32prov/win32-printer)
+- [Invoke-Command](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/invoke-command) · [Requirements for PowerShell remoting](https://learn.microsoft.com/powershell/module/microsoft.powershell.core/about/about_remote_requirements)
+- [reg load](https://learn.microsoft.com/windows-server/administration/windows-commands/reg-load) · [reg unload](https://learn.microsoft.com/windows-server/administration/windows-commands/reg-unload) · [reg export](https://learn.microsoft.com/windows-server/administration/windows-commands/reg-export) · [reg import](https://learn.microsoft.com/windows-server/administration/windows-commands/reg-import)
+- [Universal Print](https://learn.microsoft.com/universal-print/discover-universal-print) (cloud printer deployment after the clean-up)
