@@ -15,20 +15,22 @@
 ```mermaid
 flowchart LR
   A["PC with stale<br/>printer mappings"] --> B["Remote script<br/>per user profile"]
-  B --> C["Remove old<br/>connections + drivers"]
-  C --> D["Map current<br/>printers"]
+  B --> C["Remove old printer<br/>connections, keep PDF / XPS / Fax"]
+  C --> D["Right printers come back<br/>from GPO / Intune"]
   D --> E["Verify and log"]
 ```
 
 ## Contents
 - [Repository contents](#repository-contents)
 - [1. What it does](#1-what-it-does)
+- [Doing it by hand (no script)](#doing-it-by-hand-no-script)
 - [2. Before you run it](#2-before-you-run-it)
 - [3. Run](#3-run)
 - [4. Validation](#4-validation)
 - [5. Rollback](#5-rollback)
 - [6. Findings & notes](#6-findings--notes)
 - [7. Lessons learned](#7-lessons-learned)
+- [8. Questions people ask](#8-questions-people-ask)
 - [References](#references)
 
 ## Repository contents
@@ -46,6 +48,15 @@ On each target computer, through `Invoke-Command`:
    - `Software\Microsoft\Windows NT\CurrentVersion\PrinterPorts` and `\Devices` values → removed
    - `...\Windows` `Device` / `UserSelectedDefault` (the user's default printer) → cleared if it points to a removed printer
 3. **Kept:** Fax, Microsoft Print to PDF, Microsoft XPS Document Writer, OneNote (and anything matching PDF / XPS / Fax). Change with `-KeepPattern`.
+
+## Doing it by hand (no script)
+For one or two PCs, or to understand what the script does, you can do the same thing by hand:
+
+1. **Printers for everyone on the PC (machine printers):** sign in as an admin, then open **Start → Settings → Bluetooth & devices → Printers & scanners** (Windows 11) or **Settings → Devices → Printers & scanners** (Windows 10). Pick the printer and choose **Remove**. For many printers at once, the **Print Management** console (`printmanagement.msc`, on Pro and Enterprise editions) → **Print Servers → (this PC) → Printers** lets you select several and delete them. Its **Drivers** node lists drivers you can remove afterwards.
+2. **Printers that belong to one person (network printer connections):** these live inside that person's profile, so they have to be removed while signed in as that person, in the same **Printers & scanners** page. This is the part that doesn't scale, and the reason the script exists: it reaches every profile on the PC, including people who aren't signed in.
+3. **Check what's left:** **Control Panel → Hardware and Sound → Devices and Printers** shows what the signed-in person sees.
+
+> Editing other people's profiles by hand (`regedit` → **File → Load Hive**) is possible but easy to get wrong. Use the script's `-WhatIf` (preview) and `-Backup` switches instead.
 
 ## 2. Before you run it
 - [ ] Run **Get-PrinterInventory.ps1** and save the CSV (that's your record of what existed):
@@ -97,6 +108,14 @@ On each target computer, through `Invoke-Command`:
 1. Take an **inventory first**. "Which printers did I have?" is the first question after any clean-up.
 2. Unloaded profiles are where stale mappings hide; per-user logon scripts never reach them.
 3. A keep-list by **pattern** is safer than a delete-list.
+
+## 8. Questions people ask
+- **Will it remove "Microsoft Print to PDF"?** No. PDF, XPS, Fax and OneNote printers are on the keep-list by default.
+- **Will the removed printers come back?** Only if something hands them out again: Group Policy, Intune, Universal Print or a logon script. That's the point: after the clean-up, only the printers your deployment gives out reappear.
+- **Does it remove printer drivers?** No. Drivers stay installed. Removing them is a separate step (Print Management → **Drivers**, or `printui /s` → **Drivers** tab).
+- **Do people need to be signed out?** It's best. Signed-in profiles are handled too, but an open app can add a mapping back.
+- **Can I undo it?** Yes, if you ran it with `-Backup` (see [Rollback](#5-rollback)). Keep the inventory CSV from before, either way.
+- **Which PCs is it for?** Business PCs (Windows Pro or Enterprise) that IT manages, with PowerShell remoting allowed.
 
 ---
 
