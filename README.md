@@ -3,6 +3,13 @@
 > **Use this when:** a PC is full of old printer mappings (old print server, departed printers, duplicates) for many users, including people who aren't logged on, and you want them gone without visiting the machine or logging in as each user.
 > **Platforms:** Windows 10/11, Windows Server; PowerShell 5.1+ with remoting  ·  **Effort:** minutes per PC  ·  **Risk:** Medium (removes printer mappings and printer registry values)
 
+> [!NOTE]
+> **In plain words:** Over the years, PCs collect printers that no longer exist: old print servers, departed printers and duplicates, for every person who has ever logged in. This script removes them remotely for every user profile, including people who aren't logged in, without visiting the desk.
+>
+> **Who it helps:** Desktop support and admins.  
+> **What you end up with:** Clean printer lists on every PC.  
+> **Real-world size:** A few minutes per PC. The script removes registry entries, so test it on one PC first.
+
 **At a glance**
 
 ```mermaid
