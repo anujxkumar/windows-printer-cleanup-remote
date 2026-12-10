@@ -3,6 +3,16 @@
 > **Use this when:** a PC is full of old printer mappings (old print server, departed printers, duplicates) for many users, including people who aren't logged on, and you want them gone without visiting the machine or logging in as each user.
 > **Platforms:** Windows 10/11, Windows Server; PowerShell 5.1+ with remoting  ·  **Effort:** minutes per PC  ·  **Risk:** Medium (removes printer mappings and printer registry values)
 
+**At a glance**
+
+```mermaid
+flowchart LR
+  A["PC with stale<br/>printer mappings"] --> B["Remote script<br/>per user profile"]
+  B --> C["Remove old<br/>connections + drivers"]
+  C --> D["Map current<br/>printers"]
+  D --> E["Verify and log"]
+```
+
 ## Contents
 - [Repository contents](#repository-contents)
 - [1. What it does](#1-what-it-does)
