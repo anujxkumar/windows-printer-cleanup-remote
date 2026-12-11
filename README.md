@@ -119,6 +119,14 @@ For one or two PCs, or to understand what the script does, you can do the same t
 
 ---
 
+## Symptoms and error messages this guide helps with
+
+If you searched for one of these, you're in the right place:
+
+- **Remove printers from remote Windows PCs with PowerShell**: Remote clean-up script.
+- **Printer keeps coming back after removal**: Group Policy or Intune is re-deploying it.
+- **Remove old printer drivers and ports**: Driver and port clean-up.
+
 ## References
 **Microsoft Learn**
 - [Get-Printer](https://learn.microsoft.com/powershell/module/printmanagement/get-printer) · [Remove-Printer](https://learn.microsoft.com/powershell/module/printmanagement/remove-printer) · [Get-PrinterDriver](https://learn.microsoft.com/powershell/module/printmanagement/get-printerdriver)
